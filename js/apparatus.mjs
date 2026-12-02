@@ -445,6 +445,12 @@ const highlightRanges = (ranges, target, highlightfn) => {
     return ret;
 };
 
+const checkTemps = nodelist => {
+  for(const node of nodelist)
+    if(node.classList.contains('temporary'))
+      return true;
+  return false;
+};
 const unhighlight = (targ) => {
     let highlit = /*par*/document.querySelectorAll('.highlit');
     if(highlit.length === 0) return;
@@ -452,29 +458,38 @@ const unhighlight = (targ) => {
     targ = targ ? targ.closest('div.wide') : highlit[0].closest('div.wide');
     const par = targ.querySelector('.text-block'); // or .edition?
     if(!par) return;
-    
-    if(document.getElementById('transbutton').lang === 'en') {
-        Transliterate.revert(par);
-        highlit = document.querySelectorAll('.highlit'); // in case things changed (via jiggle)
-    }
-    
-    for(const h of highlit) {
-        if(h.classList.contains('temporary')) {
-            while(h.firstChild)
-                h.after(h.firstChild);
-            h.remove();
-        }
-        else h.classList.remove('highlit');
-    }
-    par.normalize();
-    Transliterate.refreshCache(par);
-    
-    if(document.getElementById('transbutton').lang === 'en')
-        Transliterate.activate(par);
-};
 
+  const needsRefresh = checkTemps(highlit);
+
+  if(!needsRefresh) {
+    for(const h of highlit)
+      h.classList.remove('highlit');
+    return;
+  }
+
+  if(document.getElementById('transbutton').lang === 'en') {
+    Transliterate.revert(par);
+    highlit = document.querySelectorAll('.highlit'); // in case things changed (via jiggle)
+    }
+
+  for(const h of highlit) {
+    if(h.classList.contains('temporary')) {
+      while(h.firstChild)
+        h.after(h.firstChild);
+      h.remove();
+    }
+    else h.classList.remove('highlit');
+  }
+
+  par.normalize();
+  Transliterate.refreshCache(par);
+
+  if(document.getElementById('transbutton').lang === 'en')
+    Transliterate.activate(par);
+};
+/*
 const unpermalight = () => {
-    const highlit = /*par*/document.querySelectorAll('.permalit');
+    const highlit = document.querySelectorAll('.permalit');
     if(highlit.length === 0) return;
     
     const targ = highlit[0].closest('div.wide');
@@ -497,7 +512,7 @@ const unpermalight = () => {
         Transliterate.activate(par);
     }
 };
-
+*/
 const switchReading = el => {
     if(el.querySelector('.rdg-alt')) return;
     const par = el.closest('.lem') || el.closest('.rdg');
